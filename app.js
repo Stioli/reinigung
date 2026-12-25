@@ -239,6 +239,7 @@ function zeigeArbeiten(x) {
   $('arbZeit').textContent = zeit(x.kommen) + ' bis ' + (x.gehen ? zeit(x.gehen) + ' Uhr (' + hm(x.minuten) + ')' : 'offen') + ' · ' + x.erledigt + ' erledigt' + (x.offen ? ', ' + x.offen + ' nicht abgehakt' : '') + (x.vertretung ? ' · Vertretung ' + TAGNAME[x.tag] : '');
   const li = (ok, t, z) => '<li><span class="' + (ok ? 'ja' : 'nein') + '">' + (ok ? '✓' : '!') + '</span><span>' + t + '</span><span class="klein">' + zeit(z) + '</span></li>';
   $('arbListe').innerHTML = Object.entries(gruppen).map(([b, l]) => '<h3>' + esc(b) + '</h3><ul class="arb">' + l.map(a => li(a.status === 'erledigt', esc(a.aufgabe) + (a.status === 'erledigt' ? '' : ' – nicht erledigt' + (a.grund ? ': ' + esc(a.grund) : '')), a.zeit)).join('') + '</ul>').join('') +
+    ((x.offene_arbeiten || []).length ? '<h3>Nicht abgehakt</h3><ul class="arb">' + x.offene_arbeiten.map(o => '<li><span class="nein">○</span><span>' + esc(o.aufgabe) + ' <span class="klein">(' + esc(o.bereich) + ')</span></span></li>').join('') + '</ul>' : '') +
     ((x.zusatz || []).length ? '<h3>Zusätzlich gereinigt</h3><ul class="arb">' + x.zusatz.map(z => li(true, esc(z.arbeit) + ' <span class="klein">(' + esc(z.bereich) + ')</span>', z.zeit)).join('') + '</ul>' : '') || '<p>Nichts abgehakt.</p>';
   $('dlgArbeiten').classList.add('on');
 }
@@ -260,6 +261,23 @@ function zeichnePlan(m) {
     z += '<tr' + (i === 0 ? ' class="jetzt"' : '') + '><td>' + new Date(mo).toLocaleDateString('de-DE', {timeZone:'UTC', day:'2-digit', month:'2-digit', year:'numeric'}) + (wo ? '<div class="klein">Runde ' + (runde + 1) + ', Woche ' + wo + '</div>' : '') + '</td><td>' + zelle('Mi') + '</td><td>' + zelle('Sa') + '</td></tr>';
   }
   $('plan').innerHTML = z;
+  // Alle Aufgaben ausgeschrieben: was Mittwoch und Samstag machen sollen, bei 4-Wochen-Arbeiten der nächste Termin
+  const naechster = (x, t) => {
+    for (let i = 0; i < 12; i++) {
+      const mo = montag + i * 7 * TAG, tage = Math.round((mo - start) / TAG), d = mo + (t === 'Mi' ? 2 : 5) * TAG;
+      if (tage < 0 || d < heute || x.woche !== (tage % 28) / 7 + 1 || ((x.zustaendig === t) !== (Math.floor(tage / 28) % 2 === 0))) continue;
+      return 'nächstes Mal ' + new Date(d).toLocaleDateString('de-DE', {timeZone:'UTC', day:'2-digit', month:'2-digit'});
+    }
+    return '–';
+  };
+  const RHY = {schicht:'jede Schicht', woche:'jede Woche', vier_wochen:'alle 4 Wochen'};
+  const soll = (x, t) => x.rhythmus === 'vier_wochen' ? naechster(x, t) : x.zustaendig === 'beide' || x.zustaendig === t ? '<span class="ja">✓</span>' : '–';
+  let bereich = '';
+  $('soll').innerHTML = a.map(x => {
+    const kopf = x.bereich !== bereich ? '<tr class="gruppe"><td colspan="4">' + esc(bereich = x.bereich) + '</td></tr>' : '';
+    return kopf + '<tr><td>' + esc(x.aufgabe) + '</td><td>' + RHY[x.rhythmus] + '</td><td>' + soll(x, 'Mi') + '</td><td>' + soll(x, 'Sa') + '</td></tr>';
+  }).join('');
+  $('sollMi').textContent = wer('Mi'); $('sollSa').textContent = wer('Sa'); $('sollZahl').textContent = a.length;
 }
 $('admin').addEventListener('click', async e => {
   const k = e.target.closest('[data-kraft]'), kr = e.target.closest('[data-korr]'), gl = e.target.closest('[data-gelesen]');

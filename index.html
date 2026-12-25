@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <div class="offline" id="offline">Keine Verbindung zum Server – bitte WLAN prüfen und erneut tippen.</div>
@@ -137,6 +137,8 @@
     <h2 class="titel2">Arbeitsplan: Wer macht was?</h2>
     <p class="klein" id="planText"></p>
     <div class="tabelle plan"><table><thead><tr><th>Woche ab</th><th id="planMi">Mittwoch</th><th id="planSa">Samstag</th></tr></thead><tbody id="plan"></tbody></table></div>
+    <details class="sollbox"><summary>Alle <span id="sollZahl"></span> Arbeiten anzeigen: Was soll wer machen?</summary>
+    <div class="tabelle"><table><thead><tr><th>Arbeit</th><th>Wie oft</th><th id="sollMi">Mittwoch</th><th id="sollSa">Samstag</th></tr></thead><tbody id="soll"></tbody></table></div></details>
     <h2 class="titel2">Freigeschaltete Geräte</h2>
     <div class="tabelle"><table><thead><tr><th>Gerät</th><th>Zuletzt benutzt</th><th>Status</th><th></th></tr></thead><tbody id="geraete"></tbody></table></div>
     <h2 class="titel2">Deine eigene PIN</h2>
@@ -217,6 +219,6 @@
   </div>
 </div></div>
 
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
