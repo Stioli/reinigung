@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; manifest-src 'self'; connect-src https://lnllrqodvjbbrvczhlra.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#007BFF">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reinigung">
+<title>Reinigung – Autohaus Stieber</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="offline" id="offline">Keine Verbindung zum Server – bitte WLAN prüfen und erneut tippen.</div>
+
+<!-- Geraet freischalten -->
+<section class="screen" id="freischalten">
+  <div class="frei">
+    <h1>Gerät freischalten</h1>
+    <div>Dieses Gerät ist noch nicht für die Reinigungs-App freigegeben. Die Freigabe macht einmalig der Chef mit seiner PIN.</div>
+    <form class="karte" id="freiForm">
+      <label for="freiName">Name des Geräts</label>
+      <input class="feld" id="freiName" maxlength="60" placeholder="z. B. Tablet Kundentheke" autocomplete="off">
+      <label for="freiPin">PIN des Chefs</label>
+      <input class="feld" id="freiPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+      <button class="knopf" type="submit" style="width:100%">Freischalten</button>
+      <div class="meldung" id="freiMeldung" role="status"></div>
+    </form>
+  </div>
+</section>
+
+<!-- PIN -->
+<section class="screen" id="pin">
+  <div class="pinbox">
+    <div>
+      <div class="uhr" id="uhr">--:--</div>
+      <div class="datum" id="datum"></div>
+      <div class="marke">Autohaus Stieber · Reinigung</div>
+      <div class="hinweis">Bitte mit deiner persönlichen PIN anmelden. Zum Arbeitsbeginn „Kommen“, zum Schluss „Gehen“ drücken.</div>
+    </div>
+    <div class="pad">
+      <div class="punkte" id="punkte"></div>
+      <div class="tasten" id="tasten"></div>
+      <div class="meldung" id="pinMeldung" role="status"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Kommen -->
+<section class="screen" id="kommen">
+  <div class="kopf"><h1>Reinigung</h1><div class="rechts"><button class="knopf weiss" data-akt="sperren">Abbrechen</button></div></div>
+  <div class="mitte">
+    <h2 id="kommenHallo">Hallo</h2>
+    <p id="kommenText">Jetzt mit der Arbeit beginnen?</p>
+    <div class="merk" id="vergessen"></div>
+    <div class="wahl" id="wahl"></div>
+  </div>
+</section>
+
+<!-- Checkliste -->
+<section class="screen" id="liste">
+  <div class="kopf">
+    <h1 id="listeName">Reinigung</h1>
+    <div class="rechts"><span class="info" id="listeZeit"></span></div>
+  </div>
+  <div class="wrap">
+    <div class="fortschritt">
+      <div class="zahl" id="fortZahl">0 von 0 erledigt</div>
+      <div class="balken"><b id="fortBalken"></b></div>
+    </div>
+    <div class="bereiche" id="bereiche"></div>
+  </div>
+  <div class="fuss">
+    <button class="knopf hell" data-akt="sperren">Bildschirm sperren</button>
+    <button class="knopf rot" data-akt="gehenFragen">Gehen – Arbeitsende</button>
+  </div>
+</section>
+
+<!-- Fertig -->
+<section class="screen" id="fertig">
+  <div class="kopf"><h1>Reinigung</h1></div>
+  <div class="mitte">
+    <h2>Danke, schönen Feierabend!</h2>
+    <p id="fertigText"></p>
+    <button class="knopf gross" data-akt="sperren">Fertig</button>
+  </div>
+</section>
+
+<!-- Admin -->
+<section class="screen" id="admin">
+  <div class="kopf"><h1>Reinigung · Übersicht</h1><div class="rechts"><button class="knopf weiss" data-akt="sperren">Abmelden</button></div></div>
+  <div class="wrap">
+    <div class="admin-kopf">
+      <h2>Arbeitszeiten</h2>
+      <select id="monat" aria-label="Monat"></select>
+      <button class="knopf hell" data-akt="export">Als Excel-Datei (CSV)</button>
+    </div>
+    <div id="nachrichten"></div>
+    <div class="abschluss" id="abschluss"></div>
+    <div class="summen" id="summen"></div>
+    <div class="tabelle"><table>
+      <thead><tr><th>Datum</th><th>Name</th><th>Kommen</th><th>Gehen</th><th>Dauer</th><th>Aufgaben</th><th>Nicht erledigt / Nachricht</th><th></th></tr></thead>
+      <tbody id="schichten"></tbody>
+    </table></div>
+    <h2 style="font-size:24px;margin:8px 0 14px">Reinigungskräfte</h2>
+    <div class="kraefte" id="kraefte"></div>
+    <h2 class="titel2">Krank, Urlaub, Feiertag</h2>
+    <div class="eingabe">
+      <div><label for="abwKraft">Wer</label><select class="feld" id="abwKraft"></select></div>
+      <div><label for="abwArt">Grund</label><select class="feld" id="abwArt"><option value="krank">Krank</option><option value="urlaub">Urlaub</option><option value="feiertag">Feiertag</option></select></div>
+      <div><label for="abwDatum">Tag</label><input class="feld" type="date" id="abwDatum"></div>
+      <div><label for="abwStd">Stunden</label><input class="feld" id="abwStd" inputmode="decimal" value="3"></div>
+      <button class="knopf" data-akt="abwSpeichern">Eintragen</button>
+      <div class="meldung" id="abwMeldung"></div>
+    </div>
+    <div class="tabelle"><table><thead><tr><th>Tag</th><th>Name</th><th>Grund</th><th>Stunden</th><th></th></tr></thead><tbody id="abwesend"></tbody></table></div>
+    <p class="klein">Eingetragene Tage werden wie eine normale Schicht bezahlt und stehen in der Lohnmail. Wer für jemanden einspringt, stempelt selbst („Vertretung“).</p>
+    <h2 class="titel2">Arbeitsplan: Wer macht was?</h2>
+    <p class="klein" id="planText"></p>
+    <div class="tabelle plan"><table><thead><tr><th>Woche ab</th><th id="planMi">Mittwoch</th><th id="planSa">Samstag</th></tr></thead><tbody id="plan"></tbody></table></div>
+    <h2 class="titel2">Freigeschaltete Geräte</h2>
+    <div class="tabelle"><table><thead><tr><th>Gerät</th><th>Zuletzt benutzt</th><th>Status</th><th></th></tr></thead><tbody id="geraete"></tbody></table></div>
+    <h2 class="titel2">Deine eigene PIN</h2>
+    <div class="eingabe">
+      <div><label for="eigenePin">Neue PIN (6 Ziffern)</label><input class="feld" type="password" id="eigenePin" inputmode="numeric" maxlength="6" autocomplete="new-password"></div>
+      <div><label for="eigenePin2">Neue PIN wiederholen</label><input class="feld" type="password" id="eigenePin2" inputmode="numeric" maxlength="6" autocomplete="new-password"></div>
+      <button class="knopf" data-akt="eigenePin">PIN ändern</button>
+      <div class="meldung" id="eigenePinMeldung" role="status"></div>
+    </div>
+    <p class="klein" style="margin-top:16px">Zeiten werden automatisch beim Drücken von „Kommen“ und „Gehen“ gespeichert. Korrekturen sind nur mit Begründung möglich; die ursprüngliche Zeit bleibt gespeichert (Nachweis nach § 17 MiLoG, 2 Jahre aufbewahren).</p>
+  </div>
+</section>
+
+<!-- Dialoge -->
+<div class="dlg" id="dlgProblem"><div class="karte">
+  <h2 id="probTitel">Nicht erledigt</h2>
+  <p>Warum konnte die Aufgabe nicht erledigt werden?</p>
+  <div class="gruende" id="gruende"></div>
+  <input class="feld" id="probText" placeholder="Bemerkung (freiwillig)" maxlength="200">
+  <div class="knoepfe">
+    <button class="knopf hell" data-akt="probZu">Abbrechen</button>
+    <button class="knopf hell" data-akt="probLoeschen" id="probLoeschen">Markierung entfernen</button>
+    <button class="knopf" data-akt="probSpeichern">Speichern</button>
+  </div>
+</div></div>
+
+<div class="dlg" id="dlgGehen"><div class="karte">
+  <h2>Arbeit beenden?</h2>
+  <p id="gehenText"></p>
+  <label class="klein" for="gehenNachricht">Nachricht an die Chefs (freiwillig)</label>
+  <textarea class="feld" id="gehenNachricht" rows="3" maxlength="500" placeholder="z. B. Spülmittel fast leer, Waschbecken tropft …"></textarea>
+  <div class="knoepfe">
+    <button class="knopf hell" data-akt="gehenZu">Zurück zur Liste</button>
+    <button class="knopf rot" data-akt="gehen">Ja, Gehen</button>
+  </div>
+</div></div>
+
+<div class="dlg" id="dlgAufheben"><div class="karte">
+  <h2>Abschluss aufheben?</h2>
+  <p>Danach lassen sich die Zeiten dieses Monats wieder korrigieren. Bitte begründen – die Begründung bleibt gespeichert.</p>
+  <input class="feld" id="aufhebenGrund" placeholder="Begründung (Pflicht)" maxlength="200">
+  <div class="meldung" id="aufhebenMeldung"></div>
+  <div class="knoepfe">
+    <button class="knopf hell" data-akt="aufhebenZu">Abbrechen</button>
+    <button class="knopf rot" data-akt="aufheben">Abschluss aufheben</button>
+  </div>
+</div></div>
+
+<div id="druck"></div>
+
+<div class="dlg" id="dlgKorrektur"><div class="karte">
+  <h2>Zeit korrigieren</h2>
+  <p id="korrName"></p>
+  <label class="klein">Kommen</label><input class="feld" type="datetime-local" id="korrKommen">
+  <label class="klein">Gehen</label><input class="feld" type="datetime-local" id="korrGehen">
+  <input class="feld" id="korrNotiz" placeholder="Begründung (Pflicht), z. B. „Gehen vergessen, laut Rücksprache 21:30“" maxlength="200">
+  <div class="meldung" id="korrMeldung"></div>
+  <div class="knoepfe">
+    <button class="knopf hell" data-akt="korrZu">Abbrechen</button>
+    <button class="knopf" data-akt="korrSpeichern">Speichern</button>
+  </div>
+</div></div>
+
+<script src="app.js"></script>
+</body>
+</html>
