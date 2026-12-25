@@ -200,3 +200,4 @@ td.z{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sollbox summary{cursor:pointer;font-weight:700;color:var(--blau-dark);padding:12px 0;font-size:18px}
 .gruppe td{font-weight:700;background:#f4f7fc}
 #soll .ja{color:var(--gruen);font-weight:800}
+.version{margin-top:14px;font-size:15px;opacity:.85}
