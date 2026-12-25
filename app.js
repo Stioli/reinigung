@@ -12,7 +12,8 @@ const zeit = d => new Date(d).toLocaleTimeString('de-DE', {timeZone:TZ, hour:'2-
 const tag = d => new Date(d).toLocaleDateString('de-DE', {timeZone:TZ, weekday:'short', day:'2-digit', month:'2-digit'});
 const euro = v => (Number(v) || 0).toLocaleString('de-DE', {style:'currency', currency:'EUR'});
 const hm = min => { if (min == null) return '–'; const h = Math.floor(min/60), m = Math.round(min%60); return h + ':' + String(m).padStart(2,'0') + ' h'; };
-const FEHLER = {PIN_FALSCH:'PIN falsch – bitte nochmal.', GESPERRT:'Zu viele Fehlversuche. Bitte 15 Minuten warten.', KEINE_SCHICHT:'Keine offene Schicht gefunden.', NOTIZ_FEHLT:'Bitte eine Begründung eingeben.', ZEIT_UNGUELTIG:'Gehen muss nach Kommen liegen.', PIN_FORMAT:'Die PIN muss genau 6 Ziffern haben.', PIN_EINFACH:'Diese PIN ist zu leicht zu erraten. Bitte eine andere nehmen.', PIN_UNGLEICH:'Die beiden PINs sind nicht gleich.', GERAET:'Dieses Gerät ist nicht mehr freigeschaltet.', GERAET_NAME:'Bitte einen Namen für das Gerät eingeben.', EIGENES_GERAET:'Das Gerät, das du gerade benutzt, kannst du nicht sperren.', EINGABE_TAG:'Bitte Tag und Stunden prüfen.', VOR_EINTRITT:'Der Tag liegt vor dem Arbeitsbeginn laut Vertrag.', ZUSATZ_TEXT:'Bitte kurz beschreiben, was du gereinigt hast.', ZUSATZ_VOLL:'Mehr als 30 Einträge je Schicht gehen nicht.', TAG_BELEGT:'Für diesen Tag ist schon etwas eingetragen.', PIN_VERGEBEN:'Diese PIN ist schon vergeben.', PIN_FEHLT:'Für eine neue Kraft bitte eine PIN eingeben.', EINGABE:'Bitte einen Namen eingeben.', MONAT_LAEUFT:'Der Monat läuft noch – abschließen geht erst ab dem 1. des Folgemonats.', SCHON_ZU:'Der Monat ist schon abgeschlossen.', GEHEN_FEHLT:'Bei mindestens einer Schicht fehlt „Gehen“. Bitte erst korrigieren.', NICHT_ZU:'Der Monat ist nicht abgeschlossen.', MONAT_ZU:'Der Monat ist abgeschlossen. Zum Korrigieren erst den Abschluss aufheben.'};
+const hmv = min => (min > 0 ? '+' : min < 0 ? '−' : '') + hm(Math.abs(min));
+const FEHLER = {LOHN_FRUEH:'Festschreiben geht erst ab dem 16. des Monats.', LOHN_FEST:'Dieser oder ein späterer Monat ist schon festgeschrieben.', LOHN_GEHEN:'Bei einer Schicht fehlt „Gehen“. Bitte zuerst oben korrigieren.', LOHN_LEER:'Für diesen Monat gibt es nichts abzurechnen.', PIN_FALSCH:'PIN falsch – bitte nochmal.', GESPERRT:'Zu viele Fehlversuche. Bitte 15 Minuten warten.', KEINE_SCHICHT:'Keine offene Schicht gefunden.', NOTIZ_FEHLT:'Bitte eine Begründung eingeben.', ZEIT_UNGUELTIG:'Gehen muss nach Kommen liegen.', PIN_FORMAT:'Die PIN muss genau 6 Ziffern haben.', PIN_EINFACH:'Diese PIN ist zu leicht zu erraten. Bitte eine andere nehmen.', PIN_UNGLEICH:'Die beiden PINs sind nicht gleich.', GERAET:'Dieses Gerät ist nicht mehr freigeschaltet.', GERAET_NAME:'Bitte einen Namen für das Gerät eingeben.', EIGENES_GERAET:'Das Gerät, das du gerade benutzt, kannst du nicht sperren.', EINGABE_TAG:'Bitte Tag und Stunden prüfen.', VOR_EINTRITT:'Der Tag liegt vor dem Arbeitsbeginn laut Vertrag.', ZUSATZ_TEXT:'Bitte kurz beschreiben, was du gereinigt hast.', ZUSATZ_VOLL:'Mehr als 30 Einträge je Schicht gehen nicht.', TAG_BELEGT:'Für diesen Tag ist schon etwas eingetragen.', PIN_VERGEBEN:'Diese PIN ist schon vergeben.', PIN_FEHLT:'Für eine neue Kraft bitte eine PIN eingeben.', EINGABE:'Bitte einen Namen eingeben.', MONAT_LAEUFT:'Der Monat läuft noch – abschließen geht erst ab dem 1. des Folgemonats.', SCHON_ZU:'Der Monat ist schon abgeschlossen.', GEHEN_FEHLT:'Bei mindestens einer Schicht fehlt „Gehen“. Bitte erst korrigieren.', NICHT_ZU:'Der Monat ist nicht abgeschlossen.', MONAT_ZU:'Der Monat ist abgeschlossen. Zum Korrigieren erst den Abschluss aufheben.'};
 
 const SPEICHER = 'reinigung_geraet';
 let geraet = ''; try { geraet = localStorage.getItem(SPEICHER) || ''; } catch {}
@@ -188,7 +189,27 @@ async function adminLaden(bleiben) {
   if (r.fehler) return alarm(r.fehler);
   adminDaten = r; const y = window.scrollY; zeichneAdmin(); zeige('admin'); if (bleiben === true) window.scrollTo(0, y);
 }
+function zeichneLohn() {
+  const l = adminDaten.lohn || {kraefte: []}, k = l.kraefte, txt = new Date(adminDaten.monat + 'T12:00:00').toLocaleDateString('de-DE', {month:'long', year:'numeric'});
+  $('lohnTitel').textContent = 'Lohnabrechnung ' + txt;
+  $('lohnStand').innerHTML = (l.fest ? '<span class="status zu">✓ Festgeschrieben am ' + new Date(l.fest).toLocaleDateString('de-DE', {timeZone:TZ}) + '</span>'
+      : '<span class="status offen">' + (!k.length ? 'Nichts abzurechnen' : l.gehen_fehlt ? l.gehen_fehlt + '× „Gehen“ fehlt, bitte zuerst korrigieren' : l.bereit ? 'Bereit zum Festschreiben' : 'Vorschau, endgültig ab ' + datumDe(l.ab)) + '</span>')
+    + (k.length ? '<button class="knopf hell" data-akt="lohnDrucken">Abrechnungsblatt drucken / PDF</button>' : '') + (k.length && l.bereit && !l.fest && !l.gehen_fehlt ? '<button class="knopf" data-akt="lohnFragen">Festschreiben</button>' : '');
+  $('lohn').innerHTML = k.length ? k.map(x => '<tr><td>' + esc(x.name) + '</td><td>' + hm(x.ist_min) + '</td><td>' + hm(x.frei_min) + '</td><td>' + hm(x.plan_min) + '</td><td>' + hmv(x.korrektur_min) + '</td><td><b>' + hmv(x.gesamt_min).replace('+', '') + '</b></td><td><b>' + euro(x.brutto) + '</b>' + (adminDaten.grenze && x.brutto > adminDaten.grenze ? '<br><span class="warn">über Minijob-Grenze</span>' : '') + '</td></tr>').join('') : '<tr><td colspan="7">Keine Einsätze in diesem Monat.</td></tr>';
+}
+function lohnDrucken() {
+  const l = adminDaten.lohn, txt = new Date(adminDaten.monat + 'T12:00:00').toLocaleDateString('de-DE', {month:'long', year:'numeric'}), r = ' style="text-align:right"';
+  $('druck').innerHTML = l.kraefte.map(x => {
+    const z = [...x.ist_tage.map(t => [t.datum, 'gestempelt', t.minuten]), ...x.frei_tage.map(t => [t.datum, ARTNAME[t.art] + ' (bezahlt)', t.minuten]), ...x.plantage.map(t => [t, 'geplant', 180])].sort((a, b) => a[0] < b[0] ? -1 : 1);
+    return '<div class="blatt"><div class="kopfzeile"><div><h1>Lohnabrechnung ' + esc(txt) + '</h1>Autohaus Stieber GmbH · Emerholzweg 5 · 70439 Stuttgart</div><div' + r + '><b>' + esc(x.name) + '</b><br>Reinigung<br>' + (l.fest ? 'Festgeschrieben am ' + new Date(l.fest).toLocaleDateString('de-DE', {timeZone:TZ}) : 'VORSCHAU – noch nicht festgeschrieben') + '</div></div>' +
+      '<table><thead><tr><th>Tag</th><th>Grundlage</th><th' + r + '>Dauer</th></tr></thead><tbody>' + z.map(t => '<tr><td>' + datumDe(t[0]) + '</td><td>' + t[1] + '</td><td' + r + '>' + hm(t[2]) + '</td></tr>').join('') +
+      '<tr><td colspan="2">Verrechnung aus Vormonaten</td><td' + r + '>' + hmv(x.korrektur_min) + '</td></tr></tbody><tbody class="summe-tab"><tr><td colspan="2">Stunden gesamt</td><td' + r + '>' + hmv(x.gesamt_min).replace('+', '') + '</td></tr><tr><td colspan="2">Brutto (' + euro(x.stundenlohn) + ' je Std.)</td><td' + r + '>' + euro(x.brutto) + '</td></tr></tbody></table>' +
+      '<div class="hinweis-druck">Bis zum 15. zählt die Stempelzeit, ab dem 16. der Plan. Abweichungen werden in der nächsten Abrechnung verrechnet.</div></div>';
+  }).join('');
+  window.print();
+}
 function zeichneAdmin() {
+  zeichneLohn();
   const buch = daten.rolle === 'buchhaltung';
   $('admin').classList.toggle('buchhaltung', buch); $('adminTitel').textContent = buch ? 'Reinigung · Buchhaltung' : 'Reinigung · Übersicht';
   const s = adminDaten.schichten || [], m = adminDaten.mitarbeiter || [], abw = adminDaten.abwesenheiten || [];
@@ -201,7 +222,7 @@ function zeichneAdmin() {
   $('summen').innerHTML = namen.length ? namen.map(n => {
     const k = proName[n], brutto = k.min / 60 * (k.lohn || 0);
     const warn = grenze && brutto > grenze ? ' · <span class="warn">über Minijob-Grenze ' + euro(grenze) + '</span>' : grenze && brutto > grenze * 0.9 ? ' · <span class="warn">knapp an der Minijob-Grenze</span>' : '';
-    return '<div class="summe"><div class="l">' + esc(n) + '</div><div class="n">' + hm(k.min) + '</div><div class="klein">' + k.n + ' Schicht(en)' + (k.v ? ', davon ' + k.v + '× Vertretung' : '') + (k.frei ? ' + ' + k.frei + ' bezahlte(r) Ausfalltag(e)' : '') + ' · ' + euro(brutto) + ' brutto (' + euro(k.lohn) + '/Std.)' + warn + (k.offen ? ' · <span class="warn">' + k.offen + '× „Gehen“ fehlt</span>' : '') + '</div></div>';
+    return '<div class="summe"><div class="l">' + esc(n) + '</div><div class="n">' + hm(k.min) + '</div><div class="klein">' + k.n + ' Schicht(en)' + (k.v ? ', davon ' + k.v + '× Vertretung' : '') + (k.frei ? ' + ' + k.frei + ' bezahlte(r) Ausfalltag(e)' : '') + ' · ' + euro(brutto) + ' nach erfasster Zeit (' + euro(k.lohn) + '/Std.)' + warn + (k.offen ? ' · <span class="warn">' + k.offen + '× „Gehen“ fehlt</span>' : '') + '</div></div>';
   }).join('') : '<div class="summe"><div class="l">In diesem Monat noch keine Schichten erfasst.</div></div>';
   const ung = adminDaten.ungelesen || [];
   $('nachrichten').innerHTML = ung.length ? '<div class="post"><h3>' + ung.length + ' neue Nachricht' + (ung.length > 1 ? 'en' : '') + '</h3>' +
@@ -338,7 +359,7 @@ function drucken() {
       l.map(x => '<tr><td>' + new Date(x.kommen).toLocaleDateString('de-DE', {timeZone:TZ, weekday:'short', day:'2-digit', month:'2-digit', year:'numeric'}) + '</td><td>' + zeit(x.kommen) + '</td><td>' + (x.gehen ? zeit(x.gehen) : 'fehlt') + '</td><td style="text-align:right">' + hm(x.minuten) + '</td><td>' + (x.vertretung ? 'Vertretung ' + TAGNAME[x.tag] + (x.korrigiert ? ', ' : '') : '') + (x.korrigiert ? 'korrigiert: ' + esc(x.notiz) : '') + '</td></tr>').join('') +
       f.map(x => '<tr><td>' + datumDe(x.datum) + '</td><td>–</td><td>–</td><td style="text-align:right">' + hm(x.minuten) + '</td><td>' + ARTNAME[x.art] + ' (bezahlt)</td></tr>').join('') +
       '</tbody><tbody class="summe-tab"><tr><td colspan="3">Summe ' + l.length + ' Einsätze' + (f.length ? ' + ' + f.length + ' Ausfalltage' : '') + '</td><td style="text-align:right">' + hm(min) + '</td><td>' + (min / 60).toFixed(2).replace('.', ',') + ' Std.</td></tr>' +
-      '<tr><td colspan="3">Bruttolohn (' + euro(lohn) + ' je Std.)</td><td style="text-align:right">' + euro(brutto) + '</td><td></td></tr></tbody></table>' +
+      '<tr><td colspan="3">Lohn für die erfasste Zeit (' + euro(lohn) + ' je Std.)</td><td style="text-align:right">' + euro(brutto) + '</td><td></td></tr></tbody></table>' +
       '<div class="hinweis-druck">' + grenzeTxt + ' Zeiten elektronisch erfasst (Kommen/Gehen in der App); Korrekturen nur mit Begründung, Originalzeiten gespeichert. Aufbewahrung 2 Jahre (§ 17 MiLoG).</div>' +
       '<div class="unterschrift"><div>Datum, Unterschrift Mitarbeiterin/Mitarbeiter</div><div>Datum, Unterschrift Arbeitgeber</div></div></div>';
   }).join('');
@@ -401,6 +422,14 @@ document.addEventListener('click', async e => {
   }
   if (akt === 'export') exportCsv();
   if (akt === 'drucken') drucken();
+  if (akt === 'lohnDrucken') lohnDrucken();
+  if (akt === 'lohnFragen') { $('lohnMeldung').textContent = ''; $('dlgLohn').classList.add('on'); }
+  if (akt === 'lohnZu') $('dlgLohn').classList.remove('on');
+  if (akt === 'lohnFest') {
+    let r; try { r = await rpc('reinigung_admin_lohn_fest', {p_pin: pin, p_monat: adminDaten.monat}); } catch { return; }
+    if (r.fehler) { if (istZugang(r.fehler)) return alarm(r.fehler); $('lohnMeldung').textContent = FEHLER[r.fehler] || r.fehler; return; }
+    adminLaden(true);
+  }
   if (akt === 'abschliessen' || akt === 'aufheben') {
     const aktion = akt === 'abschliessen' ? 'abgeschlossen' : 'aufgehoben';
     let r; try { r = await rpc('reinigung_admin_abschluss', {p_pin: pin, p_monat: adminDaten.monat, p_aktion: aktion, p_grund: aktion === 'aufgehoben' ? $('aufhebenGrund').value : null}); } catch { return; }

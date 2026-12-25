@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <div class="offline" id="offline">Keine Verbindung zum Server – bitte WLAN prüfen und erneut tippen.</div>
@@ -32,7 +32,7 @@
       <button class="knopf" type="submit" style="width:100%">Freischalten</button>
       <div class="meldung" id="freiMeldung" role="status"></div>
     </form>
-    <div class="version">Version 7 · Stand 25.12.2026</div>
+    <div class="version">Version 8 · Stand 25.12.2026</div>
   </div>
 </section>
 
@@ -44,7 +44,7 @@
       <div class="datum" id="datum"></div>
       <div class="marke">Autohaus Stieber · Reinigung</div>
       <div class="hinweis">Bitte mit deiner persönlichen PIN anmelden. Zum Arbeitsbeginn „Kommen“, zum Schluss „Gehen“ drücken.</div>
-      <div class="version">Version 7 · Stand 25.12.2026</div>
+      <div class="version">Version 8 · Stand 25.12.2026</div>
     </div>
     <div class="pad">
       <div class="punkte" id="punkte"></div>
@@ -121,6 +121,10 @@
       <thead><tr><th>Datum</th><th>Name</th><th>Kommen</th><th>Gehen</th><th>Dauer</th><th>Aufgaben</th><th>Nicht erledigt / Nachricht</th><th></th></tr></thead>
       <tbody id="schichten"></tbody>
     </table></div>
+    <h2 class="titel2" id="lohnTitel">Lohnabrechnung</h2>
+    <div class="abschluss" id="lohnStand"></div>
+    <div class="tabelle"><table class="lohn"><thead><tr><th>Name</th><th>Gestempelt bis 15.</th><th>Krank, Urlaub, Feiertag</th><th>Geplant ab 16.</th><th>Verrechnung Vormonat</th><th>Stunden gesamt</th><th>Brutto</th></tr></thead><tbody id="lohn"></tbody></table></div>
+    <p class="klein">Bezahlt wird der ganze Kalendermonat: bis zum 15. nach Stempelzeit, ab dem 16. nach Plan (3 Stunden je Einsatztag). Weicht der Rest ab, wird das in der nächsten Abrechnung verrechnet.</p>
     <h2 class="titel2">Zusätzlich gereinigt</h2>
     <div class="tabelle"><table><thead><tr><th>Datum</th><th>Name</th><th>Bereich</th><th>Arbeit</th></tr></thead><tbody id="zusatzMonat"></tbody></table></div>
     <h2 class="titel2">Reinigungskräfte</h2>
@@ -199,6 +203,16 @@
   </div>
 </div></div>
 
+<div class="dlg" id="dlgLohn"><div class="karte">
+  <h2>Lohnabrechnung festschreiben?</h2>
+  <p>Danach stehen die Beträge für diesen Monat fest. Spätere Änderungen an den Zeiten werden im nächsten Monat verrechnet. Der Vormonat wird dabei abgeschlossen.</p>
+  <div class="meldung" id="lohnMeldung" role="status"></div>
+  <div class="knoepfe">
+    <button class="knopf hell" data-akt="lohnZu">Abbrechen</button>
+    <button class="knopf" data-akt="lohnFest">Festschreiben</button>
+  </div>
+</div></div>
+
 <div class="dlg" id="dlgArbeiten"><div class="karte breit">
   <h2 id="arbTitel"></h2>
   <p id="arbZeit"></p>
@@ -221,6 +235,6 @@
   </div>
 </div></div>
 
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
