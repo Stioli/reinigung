@@ -184,7 +184,7 @@ const isoTag = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0
 function meldeGut(id, t) { const m = $(id); if (m) { m.style.color = 'var(--gruen)'; m.textContent = t; setTimeout(() => { m.style.color = ''; m.textContent = ''; }, 6000); } }
 async function adminLaden(bleiben) {
   const d = monate[+$('monat').value || 0];
-  let r; try { r = await rpc(daten.rolle === 'buchhaltung' ? 'reinigung_buchhaltung_monat' : 'reinigung_admin_monat', {p_pin: pin, p_monat: isoTag(d)}); } catch { return; }
+  let r; try { r = await rpc('reinigung_admin_monat', {p_pin: pin, p_monat: isoTag(d)}); } catch { return; }
   if (r.fehler) return alarm(r.fehler);
   adminDaten = r; const y = window.scrollY; zeichneAdmin(); zeige('admin'); if (bleiben === true) window.scrollTo(0, y);
 }
@@ -209,16 +209,16 @@ function zeichneAdmin() {
   const zu = adminDaten.abgeschlossen, verlauf = adminDaten.verlauf || [];
   const letzte = verlauf[verlauf.length - 1];
   $('abschluss').innerHTML = (zu
-      ? '<span class="status zu">✓ Monat abgeschlossen am ' + new Date(letzte.zeit).toLocaleDateString('de-DE', {timeZone:TZ}) + '</span><button class="knopf" data-akt="drucken">Abschlussblatt drucken / PDF</button>' + (buch ? '' : '<button class="knopf hell" data-akt="aufhebenFragen">Abschluss aufheben</button>')
-      : '<span class="status offen">' + (adminDaten.laufend ? 'Monat läuft noch' : 'Monat noch nicht abgeschlossen') + '</span><button class="knopf hell" data-akt="drucken">Vorschau Abschlussblatt</button>' + (adminDaten.laufend || buch ? '' : '<button class="knopf" data-akt="abschliessen">Monat abschließen</button>'))
+      ? '<span class="status zu">✓ Monat abgeschlossen am ' + new Date(letzte.zeit).toLocaleDateString('de-DE', {timeZone:TZ}) + '</span><button class="knopf" data-akt="drucken">Abschlussblatt drucken / PDF</button>' + '<button class="knopf hell" data-akt="aufhebenFragen">Abschluss aufheben</button>'
+      : '<span class="status offen">' + (adminDaten.laufend ? 'Monat läuft noch' : 'Monat noch nicht abgeschlossen') + '</span><button class="knopf hell" data-akt="drucken">Vorschau Abschlussblatt</button>' + (adminDaten.laufend ? '' : '<button class="knopf" data-akt="abschliessen">Monat abschließen</button>'))
     + (verlauf.length ? '<div class="klein" style="flex-basis:100%">' + verlauf.map(v => (v.aktion === 'abgeschlossen' ? 'Abgeschlossen ' : 'Aufgehoben ') + new Date(v.zeit).toLocaleString('de-DE', {timeZone:TZ, dateStyle:'short', timeStyle:'short'}) + (v.grund ? ' – ' + esc(v.grund) : '')).join(' · ') + '</div>' : '')
     + '<div class="meldung" id="abschlussMeldung" style="flex-basis:100%;text-align:left;min-height:0;margin-top:0"></div>';
   $('schichten').innerHTML = s.map(x => {
     const ne = (x.nicht_erledigt || []).map(n => esc(n.bereich + ': ' + n.aufgabe + (n.grund ? ' (' + n.grund + ')' : ''))).join('<br>');
     const korr = x.korrigiert ? '<div class="klein">korrigiert: ' + esc(x.notiz) + '<br>ursprünglich ' + (x.kommen_original ? zeit(x.kommen_original) : '–') + '–' + (x.gehen_original ? zeit(x.gehen_original) : 'offen') + '</div>' : '';
     return '<tr><td>' + tag(x.kommen) + '</td><td>' + esc(x.name) + (x.vertretung ? '<br><span class="vertr">Vertretung ' + TAGNAME[x.tag] + '</span>' : '') + (x.geraet_kommen ? '<div class="klein">' + esc(x.geraet_kommen) + (x.geraet_gehen && x.geraet_gehen !== x.geraet_kommen ? ' / Gehen: ' + esc(x.geraet_gehen) : '') + '</div>' : '') + '</td><td class="z">' + zeit(x.kommen) + '</td><td class="z">' + (x.gehen ? zeit(x.gehen) : '<span class="warn">fehlt</span>') + '</td><td class="z">' + hm(x.minuten) + korr + '</td>' +
-      '<td class="z nur-chef">' + x.erledigt + ' erledigt' + (x.offen ? '<br><span class="warn">' + x.offen + ' offen</span>' : '') + (x.zusatz && x.zusatz.length ? '<br>+ ' + x.zusatz.length + ' zusätzlich' : '') + '</td><td class="nur-chef">' + (ne || (x.nachricht ? '' : '–')) + (x.nachricht ? '<span class="nachricht">✉ ' + esc(x.nachricht) + '</span>' : '') + '</td>' +
-      '<td class="nur-chef"><button data-arb="' + esc(x.id) + '">Arbeiten ansehen</button>' + (zu ? '' : '<button data-korr="' + esc(x.id) + '">Korrigieren</button>') + '</td></tr>';
+      '<td class="z">' + x.erledigt + ' erledigt' + (x.offen ? '<br><span class="warn">' + x.offen + ' offen</span>' : '') + (x.zusatz && x.zusatz.length ? '<br>+ ' + x.zusatz.length + ' zusätzlich' : '') + '</td><td>' + (ne || (x.nachricht ? '' : '–')) + (x.nachricht ? '<span class="nachricht">✉ ' + esc(x.nachricht) + '</span>' : '') + '</td>' +
+      '<td><button data-arb="' + esc(x.id) + '">Arbeiten ansehen</button>' + (zu ? '' : '<button data-korr="' + esc(x.id) + '">Korrigieren</button>') + '</td></tr>';
   }).join('') || '<tr><td colspan="8" class="klein">Keine Einträge.</td></tr>';
   $('zusatzMonat').innerHTML = s.flatMap(x => (x.zusatz || []).map(z => '<tr><td>' + tag(x.kommen) + '</td><td>' + esc(x.name) + '</td><td>' + esc(z.bereich) + '</td><td>' + esc(z.arbeit) + '</td></tr>')).join('') || '<tr><td colspan="4" class="klein">In diesem Monat nichts eingetragen.</td></tr>';
   const karte = (k, i) => '<div class="summe"><h3 style="font-size:20px;margin-bottom:12px">' + (k.id ? TAGNAME[k.tag] : 'Weitere Kraft anlegen') + '</h3>' +
@@ -229,9 +229,9 @@ function zeichneAdmin() {
       '<div class="meldung" id="km' + i + '" role="status"></div><div class="knoepfe"><button class="knopf" data-kraft="' + i + '">Speichern</button></div></div>';
   $('kraefte').innerHTML = [...m, {id:null, name:''}].map(karte).join('');
   $('abwKraft').innerHTML = m.map(k => '<option value="' + esc(k.id) + '">' + esc(k.name) + '</option>').join('');
-  $('abwesend').innerHTML = abw.map(x => '<tr><td>' + datumDe(x.datum) + '</td><td>' + esc(x.name) + '</td><td>' + ARTNAME[x.art] + '</td><td>' + hm(x.minuten) + '</td><td>' + (zu || buch ? '' : '<button data-storno="' + esc(x.id) + '">Zurücknehmen</button>') + '</td></tr>').join('') || '<tr><td colspan="5" class="klein">In diesem Monat nichts eingetragen.</td></tr>';
+  $('abwesend').innerHTML = abw.map(x => '<tr><td>' + datumDe(x.datum) + '</td><td>' + esc(x.name) + '</td><td>' + ARTNAME[x.art] + '</td><td>' + hm(x.minuten) + '</td><td>' + (zu ? '' : '<button data-storno="' + esc(x.id) + '">Zurücknehmen</button>') + '</td></tr>').join('') || '<tr><td colspan="5" class="klein">In diesem Monat nichts eingetragen.</td></tr>';
   $('geraete').innerHTML = (adminDaten.geraete || []).map(g => '<tr><td>' + esc(g.name) + '</td><td>' + (g.zuletzt ? new Date(g.zuletzt).toLocaleString('de-DE', {timeZone:TZ, dateStyle:'short', timeStyle:'short'}) : '–') + '</td><td>' + (g.dieses ? 'dieses Gerät' : g.gesperrt ? '<span class="warn">gesperrt</span>' : 'freigeschaltet') + '</td><td>' + (g.dieses ? '' : '<button data-geraet="' + esc(g.id) + '" data-sperre="' + (g.gesperrt ? '' : '1') + '">' + (g.gesperrt ? 'Wieder freigeben' : 'Sperren') + '</button>') + '</td></tr>').join('');
-  if (!buch) zeichnePlan(m);
+  zeichnePlan(m);
 }
 function zeigeArbeiten(x) {
   const gruppen = {}; (x.arbeiten || []).forEach(a => (gruppen[a.bereich] ||= []).push(a));
@@ -297,7 +297,6 @@ function exportCsv() {
   s.forEach(x => z.push([new Date(x.kommen).toLocaleDateString('de-DE',{timeZone:TZ}), x.name, TAGNAME[x.tag], x.vertretung ? 'ja' : 'nein', zeit(x.kommen), x.gehen ? zeit(x.gehen) : '', x.minuten != null ? k2(x.minuten/60) : '', x.minuten ?? '', k2(x.stundenlohn), x.minuten != null ? k2(x.minuten/60*x.stundenlohn) : '', x.erledigt, x.offen,
     (x.nicht_erledigt || []).map(n => n.bereich + ': ' + n.aufgabe + (n.grund ? ' (' + n.grund + ')' : '')).join(' | '), (x.zusatz || []).map(a => a.bereich + ': ' + a.arbeit).join(' | '), x.nachricht || '', x.korrigiert ? 'ja' : 'nein', x.notiz || '']));
   (adminDaten.abwesenheiten || []).forEach(x => z.push([new Date(x.datum + 'T12:00:00').toLocaleDateString('de-DE'), x.name, ARTNAME[x.art], '', '', '', k2(x.minuten/60), x.minuten, k2(x.stundenlohn), k2(x.minuten/60*x.stundenlohn), '', '', '', '', '', '', '']));
-  if (daten.rolle === 'buchhaltung') z.forEach(r => r.splice(10, 5));
   const csv = '﻿' + z.map(r => r.map(c => '"' + String(c).replace(/^(?=[=+@-])/, "'").replace(/"/g, '""') + '"').join(';')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));

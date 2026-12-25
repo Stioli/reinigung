@@ -180,7 +180,6 @@ td.z{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 
 /* v4 */
 .buchhaltung .nur-chef{display:none}
-.nur-buch{display:none}.buchhaltung .nur-buch{display:block}
 .zusatz{margin-top:20px}
 .zusatz>p{margin:0;padding:12px 18px}
 .zusatz form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:12px;align-items:end;padding:14px 18px;border-top:1px solid var(--border)}
