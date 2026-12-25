@@ -12,7 +12,7 @@ const zeit = d => new Date(d).toLocaleTimeString('de-DE', {timeZone:TZ, hour:'2-
 const tag = d => new Date(d).toLocaleDateString('de-DE', {timeZone:TZ, weekday:'short', day:'2-digit', month:'2-digit'});
 const euro = v => (Number(v) || 0).toLocaleString('de-DE', {style:'currency', currency:'EUR'});
 const hm = min => { if (min == null) return '–'; const h = Math.floor(min/60), m = Math.round(min%60); return h + ':' + String(m).padStart(2,'0') + ' h'; };
-const FEHLER = {PIN_FALSCH:'PIN falsch – bitte nochmal.', GESPERRT:'Zu viele Fehlversuche. Bitte 15 Minuten warten.', KEINE_SCHICHT:'Keine offene Schicht gefunden.', NOTIZ_FEHLT:'Bitte eine Begründung eingeben.', ZEIT_UNGUELTIG:'Gehen muss nach Kommen liegen.', PIN_FORMAT:'Die PIN muss genau 6 Ziffern haben.', PIN_EINFACH:'Diese PIN ist zu leicht zu erraten. Bitte eine andere nehmen.', PIN_UNGLEICH:'Die beiden PINs sind nicht gleich.', GERAET:'Dieses Gerät ist nicht mehr freigeschaltet.', GERAET_NAME:'Bitte einen Namen für das Gerät eingeben.', EIGENES_GERAET:'Das Gerät, das du gerade benutzt, kannst du nicht sperren.', EINGABE_TAG:'Bitte Tag und Stunden prüfen.', VOR_EINTRITT:'Der Tag liegt vor dem Arbeitsbeginn laut Vertrag.', TAG_BELEGT:'Für diesen Tag ist schon etwas eingetragen.', PIN_VERGEBEN:'Diese PIN ist schon vergeben.', PIN_FEHLT:'Für eine neue Kraft bitte eine PIN eingeben.', EINGABE:'Bitte einen Namen eingeben.', MONAT_LAEUFT:'Der Monat läuft noch – abschließen geht erst ab dem 1. des Folgemonats.', SCHON_ZU:'Der Monat ist schon abgeschlossen.', GEHEN_FEHLT:'Bei mindestens einer Schicht fehlt „Gehen“. Bitte erst korrigieren.', NICHT_ZU:'Der Monat ist nicht abgeschlossen.', MONAT_ZU:'Der Monat ist abgeschlossen. Zum Korrigieren erst den Abschluss aufheben.'};
+const FEHLER = {PIN_FALSCH:'PIN falsch – bitte nochmal.', GESPERRT:'Zu viele Fehlversuche. Bitte 15 Minuten warten.', KEINE_SCHICHT:'Keine offene Schicht gefunden.', NOTIZ_FEHLT:'Bitte eine Begründung eingeben.', ZEIT_UNGUELTIG:'Gehen muss nach Kommen liegen.', PIN_FORMAT:'Die PIN muss genau 6 Ziffern haben.', PIN_EINFACH:'Diese PIN ist zu leicht zu erraten. Bitte eine andere nehmen.', PIN_UNGLEICH:'Die beiden PINs sind nicht gleich.', GERAET:'Dieses Gerät ist nicht mehr freigeschaltet.', GERAET_NAME:'Bitte einen Namen für das Gerät eingeben.', EIGENES_GERAET:'Das Gerät, das du gerade benutzt, kannst du nicht sperren.', EINGABE_TAG:'Bitte Tag und Stunden prüfen.', VOR_EINTRITT:'Der Tag liegt vor dem Arbeitsbeginn laut Vertrag.', ZUSATZ_TEXT:'Bitte kurz beschreiben, was du gereinigt hast.', ZUSATZ_VOLL:'Mehr als 30 Einträge je Schicht gehen nicht.', TAG_BELEGT:'Für diesen Tag ist schon etwas eingetragen.', PIN_VERGEBEN:'Diese PIN ist schon vergeben.', PIN_FEHLT:'Für eine neue Kraft bitte eine PIN eingeben.', EINGABE:'Bitte einen Namen eingeben.', MONAT_LAEUFT:'Der Monat läuft noch – abschließen geht erst ab dem 1. des Folgemonats.', SCHON_ZU:'Der Monat ist schon abgeschlossen.', GEHEN_FEHLT:'Bei mindestens einer Schicht fehlt „Gehen“. Bitte erst korrigieren.', NICHT_ZU:'Der Monat ist nicht abgeschlossen.', MONAT_ZU:'Der Monat ist abgeschlossen. Zum Korrigieren erst den Abschluss aufheben.'};
 
 const SPEICHER = 'reinigung_geraet';
 let geraet = ''; try { geraet = localStorage.getItem(SPEICHER) || ''; } catch {}
@@ -83,7 +83,7 @@ async function anmelden() {
   let r; try { r = await rpc('reinigung_anmelden', {p_pin: p}); } catch { $('pinMeldung').textContent = 'Keine Verbindung.'; return; }
   if (r.fehler) { if (r.fehler === 'GERAET') return start(); $('pinMeldung').textContent = FEHLER[r.fehler] || r.fehler; return; }
   pin = p; daten = r;
-  if (r.rolle === 'admin') return adminLaden();
+  if (r.rolle === 'admin' || r.rolle === 'buchhaltung') { $('monat').value = '0'; return adminLaden(); }
   if (!r.schicht) {
     $('kommenHallo').textContent = 'Hallo ' + r.name + '!';
     $('kommenText').textContent = 'Welche Schicht machst du heute? Die Uhrzeit wird automatisch gespeichert.';
@@ -97,13 +97,13 @@ async function anmelden() {
   } else liste();
 }
 
-function sperren() { pin = ''; daten = null; adminDaten = null; uhrStart = null; eingabe = ''; punkte(); zeige('pin'); }
+function sperren() { $('zusatzText').value = ''; $('zusatzMeldung').textContent = ''; $('arbListe').innerHTML = ''; pin = ''; daten = null; adminDaten = null; uhrStart = null; eingabe = ''; punkte(); zeige('pin'); }
 
 // ===== Checkliste =====
 function liste() {
   uhrStart = daten.schicht.kommen;
   $('listeName').textContent = daten.name + ' · ' + TAGNAME[daten.schicht.art] + (daten.schicht.art !== daten.tag ? ' (Vertretung)' : '');
-  tick(); zeichneListe(); zeige('liste');
+  tick(); zeichneListe(); zeichneZusatz(); zeige('liste');
 }
 function zeichneListe() {
   const a = daten.aufgaben || [];
@@ -125,6 +125,25 @@ function zeichneListe() {
       }).join('') + '</div>';
   }).join('');
 }
+function zeichneZusatz() {
+  const z = daten.zusatz || [], alt = $('zusatzBereich').value;
+  $('zusatzZahl').textContent = z.length || '';
+  $('zusatzBereich').innerHTML = [...new Set((daten.aufgaben || []).map(x => x.bereich)), 'Sonstiges'].map(b => '<option>' + esc(b) + '</option>').join('');
+  if (alt) $('zusatzBereich').value = alt;
+  $('zusatzListe').innerHTML = z.map(x => '<div class="zeile"><div class="eintrag">' + esc(x.arbeit) + '<div class="klein">' + esc(x.bereich) + '</div></div><button class="prob" data-zloesch="' + esc(x.id) + '">Löschen</button></div>').join('');
+}
+$('zusatzForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('zusatzMeldung').textContent = '';
+  let r; try { r = await rpc('reinigung_zusatz', {p_pin: pin, p_bereich: $('zusatzBereich').value, p_arbeit: $('zusatzText').value}); } catch { return; }
+  if (r.fehler) { if (istZugang(r.fehler) || r.fehler === 'KEINE_SCHICHT') return alarm(r.fehler); $('zusatzMeldung').textContent = FEHLER[r.fehler] || r.fehler; return; }
+  $('zusatzText').value = ''; daten.zusatz = r.zusatz; zeichneZusatz();
+});
+$('zusatzListe').addEventListener('click', async e => {
+  const b = e.target.closest('[data-zloesch]'); if (!b) return;
+  let r; try { r = await rpc('reinigung_zusatz_loeschen', {p_pin: pin, p_id: b.dataset.zloesch}); } catch { return; }
+  if (r.fehler) return alarm(r.fehler);
+  daten.zusatz = r.zusatz; zeichneZusatz();
+});
 async function setzen(id, status, grund) {
   let r; try { r = await rpc('reinigung_abhaken', {p_pin: pin, p_aufgabe: id, p_status: status, p_grund: grund || null}); } catch { return; }
   if (r.fehler) { alarm(r.fehler); return; }
@@ -165,11 +184,13 @@ const isoTag = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0
 function meldeGut(id, t) { const m = $(id); if (m) { m.style.color = 'var(--gruen)'; m.textContent = t; setTimeout(() => { m.style.color = ''; m.textContent = ''; }, 6000); } }
 async function adminLaden(bleiben) {
   const d = monate[+$('monat').value || 0];
-  let r; try { r = await rpc('reinigung_admin_monat', {p_pin: pin, p_monat: isoTag(d)}); } catch { return; }
+  let r; try { r = await rpc(daten.rolle === 'buchhaltung' ? 'reinigung_buchhaltung_monat' : 'reinigung_admin_monat', {p_pin: pin, p_monat: isoTag(d)}); } catch { return; }
   if (r.fehler) return alarm(r.fehler);
   adminDaten = r; const y = window.scrollY; zeichneAdmin(); zeige('admin'); if (bleiben === true) window.scrollTo(0, y);
 }
 function zeichneAdmin() {
+  const buch = daten.rolle === 'buchhaltung';
+  $('admin').classList.toggle('buchhaltung', buch); $('adminTitel').textContent = buch ? 'Reinigung · Buchhaltung' : 'Reinigung · Übersicht';
   const s = adminDaten.schichten || [], m = adminDaten.mitarbeiter || [], abw = adminDaten.abwesenheiten || [];
   const proName = {};
   s.forEach(x => { const k = proName[x.name] ||= {min:0, n:0, offen:0, v:0, frei:0}; k.n++; if (x.vertretung) k.v++; if (x.minuten != null) k.min += x.minuten; else k.offen++; });
@@ -188,17 +209,18 @@ function zeichneAdmin() {
   const zu = adminDaten.abgeschlossen, verlauf = adminDaten.verlauf || [];
   const letzte = verlauf[verlauf.length - 1];
   $('abschluss').innerHTML = (zu
-      ? '<span class="status zu">✓ Monat abgeschlossen am ' + new Date(letzte.zeit).toLocaleDateString('de-DE', {timeZone:TZ}) + '</span><button class="knopf" data-akt="drucken">Abschlussblatt drucken / PDF</button><button class="knopf hell" data-akt="aufhebenFragen">Abschluss aufheben</button>'
-      : '<span class="status offen">' + (adminDaten.laufend ? 'Monat läuft noch' : 'Monat noch nicht abgeschlossen') + '</span><button class="knopf hell" data-akt="drucken">Vorschau Abschlussblatt</button>' + (adminDaten.laufend ? '' : '<button class="knopf" data-akt="abschliessen">Monat abschließen</button>'))
+      ? '<span class="status zu">✓ Monat abgeschlossen am ' + new Date(letzte.zeit).toLocaleDateString('de-DE', {timeZone:TZ}) + '</span><button class="knopf" data-akt="drucken">Abschlussblatt drucken / PDF</button>' + (buch ? '' : '<button class="knopf hell" data-akt="aufhebenFragen">Abschluss aufheben</button>')
+      : '<span class="status offen">' + (adminDaten.laufend ? 'Monat läuft noch' : 'Monat noch nicht abgeschlossen') + '</span><button class="knopf hell" data-akt="drucken">Vorschau Abschlussblatt</button>' + (adminDaten.laufend || buch ? '' : '<button class="knopf" data-akt="abschliessen">Monat abschließen</button>'))
     + (verlauf.length ? '<div class="klein" style="flex-basis:100%">' + verlauf.map(v => (v.aktion === 'abgeschlossen' ? 'Abgeschlossen ' : 'Aufgehoben ') + new Date(v.zeit).toLocaleString('de-DE', {timeZone:TZ, dateStyle:'short', timeStyle:'short'}) + (v.grund ? ' – ' + esc(v.grund) : '')).join(' · ') + '</div>' : '')
     + '<div class="meldung" id="abschlussMeldung" style="flex-basis:100%;text-align:left;min-height:0;margin-top:0"></div>';
   $('schichten').innerHTML = s.map(x => {
     const ne = (x.nicht_erledigt || []).map(n => esc(n.bereich + ': ' + n.aufgabe + (n.grund ? ' (' + n.grund + ')' : ''))).join('<br>');
     const korr = x.korrigiert ? '<div class="klein">korrigiert: ' + esc(x.notiz) + '<br>ursprünglich ' + (x.kommen_original ? zeit(x.kommen_original) : '–') + '–' + (x.gehen_original ? zeit(x.gehen_original) : 'offen') + '</div>' : '';
     return '<tr><td>' + tag(x.kommen) + '</td><td>' + esc(x.name) + (x.vertretung ? '<br><span class="vertr">Vertretung ' + TAGNAME[x.tag] + '</span>' : '') + (x.geraet_kommen ? '<div class="klein">' + esc(x.geraet_kommen) + (x.geraet_gehen && x.geraet_gehen !== x.geraet_kommen ? ' / Gehen: ' + esc(x.geraet_gehen) : '') + '</div>' : '') + '</td><td class="z">' + zeit(x.kommen) + '</td><td class="z">' + (x.gehen ? zeit(x.gehen) : '<span class="warn">fehlt</span>') + '</td><td class="z">' + hm(x.minuten) + korr + '</td>' +
-      '<td class="z">' + x.erledigt + ' erledigt' + (x.offen ? '<br><span class="warn">' + x.offen + ' offen</span>' : '') + '</td><td>' + (ne || (x.nachricht ? '' : '–')) + (x.nachricht ? '<span class="nachricht">✉ ' + esc(x.nachricht) + '</span>' : '') + '</td>' +
-      '<td>' + (zu ? '' : '<button data-korr="' + esc(x.id) + '">Korrigieren</button>') + '</td></tr>';
+      '<td class="z nur-chef">' + x.erledigt + ' erledigt' + (x.offen ? '<br><span class="warn">' + x.offen + ' offen</span>' : '') + (x.zusatz && x.zusatz.length ? '<br>+ ' + x.zusatz.length + ' zusätzlich' : '') + '</td><td class="nur-chef">' + (ne || (x.nachricht ? '' : '–')) + (x.nachricht ? '<span class="nachricht">✉ ' + esc(x.nachricht) + '</span>' : '') + '</td>' +
+      '<td class="nur-chef"><button data-arb="' + esc(x.id) + '">Arbeiten ansehen</button>' + (zu ? '' : '<button data-korr="' + esc(x.id) + '">Korrigieren</button>') + '</td></tr>';
   }).join('') || '<tr><td colspan="8" class="klein">Keine Einträge.</td></tr>';
+  $('zusatzMonat').innerHTML = s.flatMap(x => (x.zusatz || []).map(z => '<tr><td>' + tag(x.kommen) + '</td><td>' + esc(x.name) + '</td><td>' + esc(z.bereich) + '</td><td>' + esc(z.arbeit) + '</td></tr>')).join('') || '<tr><td colspan="4" class="klein">In diesem Monat nichts eingetragen.</td></tr>';
   const karte = (k, i) => '<div class="summe"><h3 style="font-size:20px;margin-bottom:12px">' + (k.id ? TAGNAME[k.tag] : 'Weitere Kraft anlegen') + '</h3>' +
       '<label for="kn' + i + '">Name</label><input class="feld" id="kn' + i + '" value="' + esc(k.name) + '" placeholder="Vorname Nachname">' +
       (k.id ? '' : '<label for="kt' + i + '">Tag</label><select class="feld" id="kt' + i + '"><option value="Mi">Mittwoch</option><option value="Sa">Samstag</option></select><label for="ke' + i + '">Arbeitsbeginn laut Vertrag</label><input class="feld" type="date" id="ke' + i + '">') +
@@ -207,9 +229,18 @@ function zeichneAdmin() {
       '<div class="meldung" id="km' + i + '" role="status"></div><div class="knoepfe"><button class="knopf" data-kraft="' + i + '">Speichern</button></div></div>';
   $('kraefte').innerHTML = [...m, {id:null, name:''}].map(karte).join('');
   $('abwKraft').innerHTML = m.map(k => '<option value="' + esc(k.id) + '">' + esc(k.name) + '</option>').join('');
-  $('abwesend').innerHTML = abw.map(x => '<tr><td>' + datumDe(x.datum) + '</td><td>' + esc(x.name) + '</td><td>' + ARTNAME[x.art] + '</td><td>' + hm(x.minuten) + '</td><td>' + (zu ? '' : '<button data-storno="' + esc(x.id) + '">Zurücknehmen</button>') + '</td></tr>').join('') || '<tr><td colspan="5" class="klein">In diesem Monat nichts eingetragen.</td></tr>';
+  $('abwesend').innerHTML = abw.map(x => '<tr><td>' + datumDe(x.datum) + '</td><td>' + esc(x.name) + '</td><td>' + ARTNAME[x.art] + '</td><td>' + hm(x.minuten) + '</td><td>' + (zu || buch ? '' : '<button data-storno="' + esc(x.id) + '">Zurücknehmen</button>') + '</td></tr>').join('') || '<tr><td colspan="5" class="klein">In diesem Monat nichts eingetragen.</td></tr>';
   $('geraete').innerHTML = (adminDaten.geraete || []).map(g => '<tr><td>' + esc(g.name) + '</td><td>' + (g.zuletzt ? new Date(g.zuletzt).toLocaleString('de-DE', {timeZone:TZ, dateStyle:'short', timeStyle:'short'}) : '–') + '</td><td>' + (g.dieses ? 'dieses Gerät' : g.gesperrt ? '<span class="warn">gesperrt</span>' : 'freigeschaltet') + '</td><td>' + (g.dieses ? '' : '<button data-geraet="' + esc(g.id) + '" data-sperre="' + (g.gesperrt ? '' : '1') + '">' + (g.gesperrt ? 'Wieder freigeben' : 'Sperren') + '</button>') + '</td></tr>').join('');
-  zeichnePlan(m);
+  if (!buch) zeichnePlan(m);
+}
+function zeigeArbeiten(x) {
+  const gruppen = {}; (x.arbeiten || []).forEach(a => (gruppen[a.bereich] ||= []).push(a));
+  $('arbTitel').textContent = x.name + ' · ' + tag(x.kommen);
+  $('arbZeit').textContent = zeit(x.kommen) + ' bis ' + (x.gehen ? zeit(x.gehen) + ' Uhr (' + hm(x.minuten) + ')' : 'offen') + ' · ' + x.erledigt + ' erledigt' + (x.offen ? ', ' + x.offen + ' nicht abgehakt' : '') + (x.vertretung ? ' · Vertretung ' + TAGNAME[x.tag] : '');
+  const li = (ok, t, z) => '<li><span class="' + (ok ? 'ja' : 'nein') + '">' + (ok ? '✓' : '!') + '</span><span>' + t + '</span><span class="klein">' + zeit(z) + '</span></li>';
+  $('arbListe').innerHTML = Object.entries(gruppen).map(([b, l]) => '<h3>' + esc(b) + '</h3><ul class="arb">' + l.map(a => li(a.status === 'erledigt', esc(a.aufgabe) + (a.status === 'erledigt' ? '' : ' – nicht erledigt' + (a.grund ? ': ' + esc(a.grund) : '')), a.zeit)).join('') + '</ul>').join('') +
+    ((x.zusatz || []).length ? '<h3>Zusätzlich gereinigt</h3><ul class="arb">' + x.zusatz.map(z => li(true, esc(z.arbeit) + ' <span class="klein">(' + esc(z.bereich) + ')</span>', z.zeit)).join('') + '</ul>' : '') || '<p>Nichts abgehakt.</p>';
+  $('dlgArbeiten').classList.add('on');
 }
 // Gleiche Regel wie reinigung.faellige in der Datenbank: Runde = 4 Wochen, in jeder zweiten Runde tauschen Mi und Sa
 function zeichnePlan(m) {
@@ -249,6 +280,8 @@ $('admin').addEventListener('click', async e => {
     if (r.fehler) { if (istZugang(r.fehler)) return alarm(r.fehler); if (st) $('abwMeldung').textContent = FEHLER[r.fehler] || r.fehler; return; }
     adminLaden(true);
   }
+  const ar = e.target.closest('[data-arb]');
+  if (ar) zeigeArbeiten(adminDaten.schichten.find(s => s.id === ar.dataset.arb));
   if (kr) {
     const x = adminDaten.schichten.find(s => s.id === kr.dataset.korr); korrId = x.id;
     const lok = d => { if (!d) return ''; const z = new Date(d); z.setMinutes(z.getMinutes() - z.getTimezoneOffset()); return z.toISOString().slice(0, 16); };
@@ -259,12 +292,13 @@ $('admin').addEventListener('click', async e => {
 });
 function exportCsv() {
   const s = adminDaten.schichten || [];
-  const z = [['Datum','Name','Schicht','Vertretung','Kommen','Gehen','Dauer (Std.)','Dauer (Min.)','Stundenlohn','Brutto','Erledigt','Offen','Nicht erledigt','Nachricht','Korrigiert','Begruendung']];
+  const z = [['Datum','Name','Schicht','Vertretung','Kommen','Gehen','Dauer (Std.)','Dauer (Min.)','Stundenlohn','Brutto','Erledigt','Offen','Nicht erledigt','Zusätzlich gereinigt','Nachricht','Korrigiert','Begruendung']];
   const k2 = v => (Number(v) || 0).toFixed(2).replace('.', ',');
   s.forEach(x => z.push([new Date(x.kommen).toLocaleDateString('de-DE',{timeZone:TZ}), x.name, TAGNAME[x.tag], x.vertretung ? 'ja' : 'nein', zeit(x.kommen), x.gehen ? zeit(x.gehen) : '', x.minuten != null ? k2(x.minuten/60) : '', x.minuten ?? '', k2(x.stundenlohn), x.minuten != null ? k2(x.minuten/60*x.stundenlohn) : '', x.erledigt, x.offen,
-    (x.nicht_erledigt || []).map(n => n.bereich + ': ' + n.aufgabe + (n.grund ? ' (' + n.grund + ')' : '')).join(' | '), x.nachricht || '', x.korrigiert ? 'ja' : 'nein', x.notiz || '']));
-  (adminDaten.abwesenheiten || []).forEach(x => z.push([new Date(x.datum + 'T12:00:00').toLocaleDateString('de-DE'), x.name, ARTNAME[x.art], '', '', '', k2(x.minuten/60), x.minuten, k2(x.stundenlohn), k2(x.minuten/60*x.stundenlohn), '', '', '', '', '', '']));
-  const csv = '﻿' + z.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+    (x.nicht_erledigt || []).map(n => n.bereich + ': ' + n.aufgabe + (n.grund ? ' (' + n.grund + ')' : '')).join(' | '), (x.zusatz || []).map(a => a.bereich + ': ' + a.arbeit).join(' | '), x.nachricht || '', x.korrigiert ? 'ja' : 'nein', x.notiz || '']));
+  (adminDaten.abwesenheiten || []).forEach(x => z.push([new Date(x.datum + 'T12:00:00').toLocaleDateString('de-DE'), x.name, ARTNAME[x.art], '', '', '', k2(x.minuten/60), x.minuten, k2(x.stundenlohn), k2(x.minuten/60*x.stundenlohn), '', '', '', '', '', '', '']));
+  if (daten.rolle === 'buchhaltung') z.forEach(r => r.splice(10, 5));
+  const csv = '﻿' + z.map(r => r.map(c => '"' + String(c).replace(/^(?=[=+@-])/, "'").replace(/"/g, '""') + '"').join(';')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
   a.download = 'Reinigung_Arbeitszeiten_' + $('monat').selectedOptions[0].textContent.replace(' ', '_') + '.csv';
@@ -307,6 +341,7 @@ document.addEventListener('click', async e => {
   if (akt === 'gehenFragen') {
     const offen = (daten.aufgaben || []).filter(x => !x.status).length;
     $('gehenText').textContent = offen ? 'Es sind noch ' + offen + ' Aufgaben nicht abgehakt. Trotzdem die Arbeit beenden? Die Uhrzeit wird jetzt gespeichert.' : 'Alle Aufgaben sind abgehakt. Die Uhrzeit wird jetzt gespeichert.';
+    if ($('zusatzText').value.trim()) { $('zusatzMeldung').textContent = 'Bitte erst „Hinzufügen“ tippen oder das Feld leeren.'; $('zusatzText').focus(); return; }
     $('dlgGehen').classList.add('on');
   }
   if (akt === 'gehenZu') $('dlgGehen').classList.remove('on');
@@ -331,6 +366,14 @@ document.addEventListener('click', async e => {
     let r; try { r = await rpc('reinigung_admin_abwesenheit', {p_pin: pin, p_kraft: $('abwKraft').value || null, p_datum: $('abwDatum').value || null, p_art: $('abwArt').value, p_minuten: std > 0 ? Math.round(std * 60) : null}); } catch { return; }
     if (r.fehler) { if (istZugang(r.fehler)) return alarm(r.fehler); $('abwMeldung').textContent = FEHLER[r.fehler] || r.fehler; return; }
     const d = $('abwDatum').value; await adminLaden(true); meldeGut('abwMeldung', 'Eingetragen: ' + datumDe(d) + '.');
+  }
+  if (akt === 'arbZu') $('dlgArbeiten').classList.remove('on');
+  if (akt === 'buchPin') {
+    const n = $('buchPin').value, m = $('buchPinMeldung');
+    if (n !== $('buchPin2').value) { m.textContent = FEHLER.PIN_UNGLEICH; return; }
+    let r; try { r = await rpc('reinigung_admin_buchhaltung', {p_pin: pin, p_neue_pin: n}); } catch { return; }
+    if (r.fehler) { if (istZugang(r.fehler)) return alarm(r.fehler); m.textContent = FEHLER[r.fehler] || r.fehler; return; }
+    $('buchPin').value = $('buchPin2').value = ''; meldeGut('buchPinMeldung', 'Gespeichert, die PIN der Buchhaltung gilt ab sofort.');
   }
   if (akt === 'eigenePin') {
     const n = $('eigenePin').value, m = $('eigenePinMeldung');

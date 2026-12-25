@@ -177,3 +177,23 @@ td.z{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   .knoepfe .knopf{flex:1}
   .dlg .karte{padding:20px}
 }
+
+/* v4 */
+.buchhaltung .nur-chef{display:none}
+.nur-buch{display:none}.buchhaltung .nur-buch{display:block}
+.zusatz{margin-top:20px}
+.zusatz>p{margin:0;padding:12px 18px}
+.zusatz form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:12px;align-items:end;padding:14px 18px;border-top:1px solid var(--border)}
+.zusatz label{display:block;font-weight:600;color:var(--sub);font-size:15px;margin-bottom:4px}
+.zusatz .feld{margin:0;min-height:56px;background:#fff}
+.zusatz .meldung{grid-column:1/-1;text-align:left;margin:0;min-height:0}
+.zusatz .eintrag{flex:1;padding:12px 18px;font-size:19px}
+.dlg .karte.breit{width:min(760px,100%)}
+.arb{list-style:none;margin:0 0 16px;padding:0}
+.arb li{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--border)}
+.arb li>span:nth-child(2){flex:1}
+.arb .ja{color:var(--gruen);font-weight:800}.arb .nein{color:var(--rot);font-weight:800}
+#arbListe h3{font-size:18px;margin:12px 0 4px}
+.tabelle td button+button{margin-top:6px}
+@media(max-width:820px){.zusatz form{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.zusatz .eintrag{font-size:17px;padding:12px}}
